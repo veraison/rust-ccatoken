@@ -188,19 +188,14 @@ impl Default for ExtensionDevice {
 // Allow comparison between extension devices in evidence and reference values.
 impl PartialEq<token::ExtensionDevice> for ExtensionDevice {
     fn eq(&self, other: &token::ExtensionDevice) -> bool {
-        if self.hash_algo_id != other.hash_algo_id
-            || self.device_measurements_digest != other.device_measurements_digest
-            || self.certificate_chain_digest != other.certificate_chain_digest
-            || self.uses_ide != other.uses_ide
-            || self.protocol != other.protocol
-            || self.vca_digest != other.vca_digest
-            || self.device_type != other.device_type
-            || self.encryption_type != other.encryption_type
-        {
-            return false;
-        }
-
-        true
+        self.hash_algo_id == other.hash_algo_id
+            && self.device_measurements_digest == other.device_measurements_digest
+            && self.certificate_chain_digest == other.certificate_chain_digest
+            && self.uses_ide == other.uses_ide
+            && self.protocol == other.protocol
+            && self.vca_digest == other.vca_digest
+            && self.device_type == other.device_type
+            && self.encryption_type == other.encryption_type
     }
 }
 
