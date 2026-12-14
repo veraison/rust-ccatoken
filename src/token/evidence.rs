@@ -479,10 +479,10 @@ impl Evidence {
         }
 
         // explicitly set key-ops to verify
-        cose_key.key_ops(vec![cose::keys::KEY_OPS_VERIFY]);
+        cose_key.set_key_ops(vec![cose::keys::KEY_OPS_VERIFY]);
 
         // set algorithm for verification
-        match self.realm.header.alg {
+        match self.realm.header.alg() {
             None => {
                 // a failure to reformat should happen only if the rak claim is malformed
                 self.realm_tvec.set_all(UNEXPECTED_EVIDENCE);
@@ -491,7 +491,7 @@ impl Evidence {
                     "alg header parameter not found in realm token".to_string(),
                 ));
             }
-            Some(alg) => cose_key.alg(alg),
+            Some(alg) => cose_key.set_alg(alg),
         }
 
         // associate the verification to the message to verify
@@ -615,10 +615,10 @@ impl Evidence {
         point.affine_coordinates(&group, &mut x, &mut y, &mut ctx)?;
 
         let mut cose_key = CoseKey::new();
-        cose_key.kty(cose::keys::EC2);
-        cose_key.crv(cose::keys::P_384);
-        cose_key.x(x.to_vec());
-        cose_key.y(y.to_vec());
+        cose_key.set_kty(cose::keys::EC2);
+        cose_key.set_crv(cose::keys::P_384);
+        cose_key.set_x(x.to_vec());
+        cose_key.set_y(y.to_vec());
 
         Ok(cose_key)
     }
@@ -671,44 +671,50 @@ fn hasher_from_alg(alg: &str) -> Result<Hasher, Error> {
 
 fn make_cose_key(cose_message: &CoseMessage, pkey: jwk::Jwk) -> Result<CoseKey, Error> {
     let mut cose_key = CoseKey::new();
-    let header_alg = cose_message.header.alg.ok_or(Error::NoCoseAlgInHeader(
+    let header_alg = cose_message.header.alg().ok_or(Error::NoCoseAlgInHeader(
         "missing 'alg' header parameter".to_string(),
     ));
     let cose_alg = header_alg.unwrap();
-    cose_key.alg(match pkey.common.key_algorithm {
+    cose_key.set_alg(match pkey.common.key_algorithm {
         Some(jwk::KeyAlgorithm::ES256) => cose::algs::ES256,
         Some(jwk::KeyAlgorithm::ES384) => cose::algs::ES384,
         Some(jwk::KeyAlgorithm::EdDSA) => cose::algs::EDDSA,
         Some(a) => return Err(Error::Key(format!("unsupported algorithm {a:?}"))),
         None => cose_alg,
     });
-    cose_key.key_ops(vec![cose::keys::KEY_OPS_VERIFY]);
+    cose_key.set_key_ops(vec![cose::keys::KEY_OPS_VERIFY]);
 
     match pkey.algorithm {
         jwk::AlgorithmParameters::EllipticCurve(ec_params) => {
-            cose_key.kty(cose::keys::EC2);
-            cose_key.crv(match ec_params.curve {
+            cose_key.set_kty(cose::keys::EC2);
+            cose_key.set_crv(match ec_params.curve {
                 jwk::EllipticCurve::P256 => cose::keys::P_256,
                 jwk::EllipticCurve::P384 => cose::keys::P_384,
                 jwk::EllipticCurve::P521 => cose::keys::P_521,
                 c => return Err(Error::Key(format!("invalid EC2 curve {c:?}"))),
             });
-            cose_key.x(general_purpose::URL_SAFE_NO_PAD
-                .decode(ec_params.x.as_str())
-                .map_err(|e| Error::Key(format!("decoding EC2 x parameter failed: {e:?}")))?);
-            cose_key.y(general_purpose::URL_SAFE_NO_PAD
-                .decode(ec_params.y.as_str())
-                .map_err(|e| Error::Key(format!("decoding EC2 y parameter failed: {e:?}")))?);
+            cose_key.set_x(
+                general_purpose::URL_SAFE_NO_PAD
+                    .decode(ec_params.x.as_str())
+                    .map_err(|e| Error::Key(format!("decoding EC2 x parameter failed: {e:?}")))?,
+            );
+            cose_key.set_y(
+                general_purpose::URL_SAFE_NO_PAD
+                    .decode(ec_params.y.as_str())
+                    .map_err(|e| Error::Key(format!("decoding EC2 y parameter failed: {e:?}")))?,
+            );
         }
         jwk::AlgorithmParameters::OctetKeyPair(okp_params) => {
-            cose_key.kty(cose::keys::OKP);
-            cose_key.crv(match okp_params.curve {
+            cose_key.set_kty(cose::keys::OKP);
+            cose_key.set_crv(match okp_params.curve {
                 jwk::EllipticCurve::Ed25519 => cose::keys::ED25519,
                 c => return Err(Error::Key(format!("invalid OKP curve {c:?}"))),
             });
-            cose_key.x(general_purpose::URL_SAFE_NO_PAD
-                .decode(okp_params.x.as_str())
-                .map_err(|e| Error::Key(format!("decoding OKP x parameter failed: {e:?}")))?);
+            cose_key.set_x(
+                general_purpose::URL_SAFE_NO_PAD
+                    .decode(okp_params.x.as_str())
+                    .map_err(|e| Error::Key(format!("decoding OKP x parameter failed: {e:?}")))?,
+            );
         }
         a => return Err(Error::Key(format!("unsupported algorithm params {a:?}"))),
     }
