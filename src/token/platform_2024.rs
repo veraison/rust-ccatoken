@@ -48,7 +48,7 @@ bitflags! {
 }
 
 /// For syntax and semantics of the claims-set, see
-/// https://datatracker.ietf.org/doc/draft-ffm-rats-cca-token/03/
+/// <https://datatracker.ietf.org/doc/draft-ffm-rats-cca-token/03/>
 #[derive(Debug)]
 pub struct Platform2024 {
     pub profile: String,                 // 265, text ("http://arm.com/CCA-SSD/1.0.0")

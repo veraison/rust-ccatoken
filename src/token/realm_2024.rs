@@ -40,7 +40,7 @@ bitflags! {
 }
 
 /// For syntax and semantics of the claims-set, see
-/// https://datatracker.ietf.org/doc/draft-ffm-rats-cca-token/03/
+/// <https://datatracker.ietf.org/doc/draft-ffm-rats-cca-token/03/>
 #[derive(Debug)]
 pub struct Realm2024 {
     pub challenge: [u8; 64],  //    10 => bytes .size 64
